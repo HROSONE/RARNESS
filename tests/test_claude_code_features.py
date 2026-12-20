@@ -1,3 +1,4 @@
+import os
 import json
 import tempfile
 import unittest
@@ -532,6 +533,21 @@ class ToolExecutionModesAndSessionGuardsTests(unittest.TestCase):
             ("openrouter", "poolside/laguna-s-2.1:free"),
         ]:
             self.assertEqual(opencode.validate_model_name(mod, prov), mod)
+
+    def test_local_ollama_provider_needs_no_api_key(self):
+        from unittest import mock
+
+        with mock.patch.dict(os.environ, {"AI_PROVIDER": "ollama"}, clear=False):
+            os.environ.pop("OLLAMA_MODEL", None)
+            os.environ.pop("OLLAMA_API_KEY", None)
+            provider, api_key, model = opencode.provider_config()
+        self.assertEqual(provider, "ollama")
+        self.assertTrue(api_key)
+        self.assertEqual(model, opencode.OLLAMA_DEFAULT_MODEL)
+        self.assertIn("qwen2.5-coder:7b", opencode.FREE_CODING_CATALOG["ollama"])
+        with mock.patch.dict(os.environ, {"OLLAMA_BASE_URL": "http://127.0.0.1:11434/v1"}):
+            client = opencode.make_client("ollama", "ollama")
+        self.assertIn("127.0.0.1:11434", str(client.base_url))
 
 
 if __name__ == "__main__":

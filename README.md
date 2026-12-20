@@ -8,6 +8,23 @@ Agente autônomo de engenharia de software via terminal e Web, construído a par
 - `gemini-4-argon` (**Gemini 4 Argon — raciocínio avançado**, acionado automaticamente em tarefas `ultrathink` / arquitetura complexa)
 - *Modelos antigos (`gemini-1.x`, `gemini-2.0`, `gemini-2.5`) são estritamente bloqueados no CLI, na API e na interface Web.*
 
+## Modelo Open Source Local (8 GB de RAM, offline, sem chave)
+
+O RARNESS roda 100% local com **Qwen2.5-Coder 7B Instruct** (Apache 2.0) via [Ollama](https://ollama.com): é um modelo especializado em código, com suporte a *tool calling*, que ocupa cerca de 4,7 GB em Q4_K_M.
+
+| Modelo (`OLLAMA_MODEL`) | Download | RAM em uso | Quando usar |
+|---|---|---|---|
+| `rarness-coder` (Qwen2.5-Coder 7B, contexto 8K) | ~4,7 GB | ~5,5 GB | **Padrão**: melhor qualidade de código em 8 GB |
+| `qwen2.5-coder:3b` | ~1,9 GB | ~2,5 GB | PC lento ou com pouca RAM livre (`--light`) |
+| `qwen3:8b` | ~5,2 GB | ~6 GB | Raciocínio geral; aperta em 8 GB |
+
+```bash
+bash scripts/install_local_model.sh          # Linux/macOS (use --light para o 3B)
+# Windows: powershell -ExecutionPolicy Bypass -File scripts\install_local_model.ps1
+```
+
+Depois, no `.env`: `AI_PROVIDER=ollama` e `OLLAMA_MODEL=rarness-coder`. Feche o navegador e outros apps pesados enquanto usa o modelo 7B.
+
 ## Arquitetura do Motor (`rarness/`)
 
 | Módulo | Subsistema |

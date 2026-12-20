@@ -240,7 +240,13 @@ FREE_CODING_CATALOG: dict[str, tuple[str, ...]] = {
         "thinkingmachines/inkling:free",
         "openrouter/free",
     ),
+    # Modelos open source locais via Ollama (cabem num PC de 8 GB de RAM, quantização Q4)
+    "ollama": ("rarness-coder", "qwen2.5-coder:7b", "qwen2.5-coder:3b", "qwen3:8b"),
 }
+
+# Modelo local padrão: Qwen2.5-Coder 7B Instruct (Apache 2.0, ~4,7 GB em Q4_K_M, suporta tool calling)
+OLLAMA_DEFAULT_MODEL = "rarness-coder"
+OLLAMA_DEFAULT_BASE_URL = "http://localhost:11434/v1"
 
 # Mapeamento de nomes canônicos do Claude Code para nomes internos do RARNESS
 CANONICAL_TOOL_ALIASES = {
@@ -330,7 +336,17 @@ def provider_config() -> tuple[str, str, str]:
             os.getenv("OPENAI_API_KEY", "").strip(),
             os.getenv("OPENAI_MODEL", "gpt-4.1").strip(),
         )
-    raise ValueError("AI_PROVIDER precisa ser 'gemini', 'groq', 'cerebras', 'openrouter', 'anthropic' ou 'openai'.")
+    if provider == "ollama":
+        # Modelo local: não exige chave real; o Ollama ignora o cabeçalho Authorization.
+        raw_model = os.getenv("OLLAMA_MODEL", OLLAMA_DEFAULT_MODEL).strip() or OLLAMA_DEFAULT_MODEL
+        return (
+            provider,
+            os.getenv("OLLAMA_API_KEY", "ollama").strip() or "ollama",
+            validate_model_name(raw_model, provider="ollama"),
+        )
+    raise ValueError(
+        "AI_PROVIDER precisa ser 'gemini', 'groq', 'cerebras', 'openrouter', 'anthropic', 'openai' ou 'ollama'."
+    )
 
 
 def make_client(provider: str, api_key: str) -> OpenAI:
@@ -341,9 +357,12 @@ def make_client(provider: str, api_key: str) -> OpenAI:
         "openrouter": "https://openrouter.ai/api/v1",
         "anthropic": "https://api.anthropic.com/v1/",
         "openai": "https://api.openai.com/v1",
+        "ollama": os.getenv("OLLAMA_BASE_URL", OLLAMA_DEFAULT_BASE_URL).strip() or OLLAMA_DEFAULT_BASE_URL,
     }
     base_url = urls.get(provider, "https://openrouter.ai/api/v1")
-    return OpenAI(api_key=api_key, base_url=base_url)
+    # Inferência local em CPU é lenta: dá mais tempo de resposta ao modelo local.
+    timeout = 600.0 if provider == "ollama" else 60.0
+    return OpenAI(api_key=api_key, base_url=base_url, timeout=timeout)
 
 
 def secret_values(root: Path) -> set[str]:

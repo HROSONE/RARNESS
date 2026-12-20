@@ -1,0 +1,8 @@
+# RARNESS Coder — Qwen2.5-Coder 7B Instruct (Apache 2.0) ajustado para PCs com 8 GB de RAM.
+# Quantização Q4_K_M (~4,7 GB) + contexto de 8K tokens (~0,5 GB de cache KV): ~5,5 GB no total.
+FROM qwen2.5-coder:7b
+
+PARAMETER num_ctx 8192
+PARAMETER temperature 0.2
+PARAMETER top_p 0.9
+PARAMETER repeat_penalty 1.05
